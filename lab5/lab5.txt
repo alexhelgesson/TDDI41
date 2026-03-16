@@ -1,0 +1,222 @@
+Vad är kommandot för att skicka 5 paket till localhost?
+
+    ping -c 5 localhost
+
+Vad är kommandot för att skicka 3 paket till localhost med 2 sekunders mellanrum mellan varje paket? 
+
+    ping -c 3 -i 2 localhost
+
+Vad är kommandot för att lista adresserna för alla nätverksinterface i datorn?
+
+    ip addr
+
+
+Vad är kommandot för att ta nätverksinterfacet ens4 online?
+
+    sudo ip link set ens4 up
+
+    (verifiera att interfacet är online) = ip addr show ens4
+
+
+
+Vad är kommandot för att ge nätverksinterfacet ens4 ip-adressen 192.168.1.2 med en 24-bitars nätmask?
+
+    sudo ip addr add 192.168.1.2/24 dev ens4
+
+
+Vad är kommandot för att visa routing-tabellen?
+    
+    ip route
+
+
+3.1 Nätverkskonfiguration 
+
+
+Börja med att tilldela respektive maskin ip-addresser:
+
+	router:
+		ip addr add 10.0.0.1/24 dev ens4
+		ip link set ens4 up
+	server:
+		ip addr add 10.0.0.2/24 dev ens3
+		ip link set ens3 up
+	klient1:
+		ip addr add 10.0.0.3/24 dev ens3
+		ip link set ens3 up
+	klient2:
+		ip addr add 10.0.0.4/24 dev ens3
+		ip link set ens3 up
+		
+
+öppna etc/network/interfaces i vim på respektive maskin  : 
+
+vim /etc/network/interfaces
+
+konfigurera: 
+
+	router: 
+		
+auto ens4 
+iface ens4 inet static
+    address 10.0.0.1
+    netmask 255.255.255.0
+
+	server:
+
+	auto ens3
+iface ens3 inet static
+    address 10.0.0.2
+    netmask 255.255.255.0
+    gateway 10.0.0.1
+
+
+		client1:
+	auto ens3
+iface ens3 inet static
+    address 10.0.0.3
+    netmask 255.255.255.0
+    gateway 10.0.0.1
+
+
+
+
+		client2: 
+
+	auto ens3
+iface ens3 inet static
+    address 10.0.0.4
+    netmask 255.255.255.0
+    gateway 10.0.0.1
+
+
+Kör ip route på respektive maskin för att se så att gateaway funkar:
+
+alla kör default via 10.0.0.1 vilket är ip till min router
+
+installera netcat med apt install netcat
+
+kör nc -l -p 12345 för att sätta server i lyssningsläge
+
+Kör echo "Hej från klient 1" | nc 10.0.0.2 12345
+
+"Hej från klient 1" visas på server
+
+
+
+
+3.2 Brandväggar
+
+kör apt insall nftables för att installera nftables på routern
+
+kör systemctl enable nftables för att aktivera
+kör systemctl start nftables för att starta
+
+öppna /etc/sysctl.conf för att aktivera ip forwarding permanent.
+Detta görs genom att ta bort "#" framför 
+
+kör sysctl -p /etc/sysctl.conf för att ladda filen
+
+starta om proc file system med  /etc/init.d/procps restart
+
+kör nano etc/systemd/network/ens4.network 
+
+och skapa filen med innehållet:
+
+[Match]
+Name=ens4
+[Network]
+IPForward=ipv4
+
+
+
+gå till /etc/nftables.conf och öppna i nano för att börja redigera konfigurationsfilen
+
+
+lägg till table ip nat{ 
+                chain postrouting{
+        type nat hook postrouting priority 100; policy accept;
+        oif "ens3" masquerade
+    }
+}
+
+detta är alltså en tabell för NAT-regler chain-postrouting hanterar utgående trafik och applicerar NAT med masquerade och gränssnittet ens3.
+
+
+spara sedan filen och kör ping google.com
+
+10 packets recieved vilket funkar
+
+
+
+
+
+
+3.4 Värdnamn
+
+nano /etc/hosts sen ändra
+
+root@router:~# cat /etc/hosts
+127.0.0.1	localhost
+127.0.1.1	gw.local	gw
+
+root@server:~# cat /etc/hosts
+127.0.0.1	localhost
+127.0.1.1	server.example.com	server
+
+root@client1:~# cat /etc/hosts
+127.0.0.1	localhost
+127.0.1.1	client-1.example.com	client-1
+
+root@client2:~# cat /etc/hosts
+127.0.0.1	localhost
+127.0.1.1	client-2.example.com	client-2
+
+
+
+
+
+
+
+3.5 Brandväggar del 2
+
+
+öppna  /etc/nftables.conf
+
+tillåt loopback trafik med iif lo accept
+
+tillåt etablerade anslutningar med ct established,related accept
+
+och blockera allt annat med policy drop 
+
+tillåt trafik från det interna nätverket med ip saddr 10.0.0.0/24 ip daddr != 10.0.0.0/24 accept
+
+och tillåt all utgående trafik i chain output genom att lägga till policy accept
+
+spara filen och kör nft -f /etc/nftables.conf för att ladda om reglerna
+
+
+kör nft list ruleset för att se att reglerna är laddade
+
+
+kör ping -c 3 10.0.0.3 från en annan maskin för att se att det funkar, då icmp är aktiverat fungerar det
+
+
+Testa att ssh från annan maskin, det funkar
+
+gör nu samma steg ovan för resterande maskiner
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

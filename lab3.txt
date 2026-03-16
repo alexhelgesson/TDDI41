@@ -1,0 +1,110 @@
+Lab 3 
+
+Hur installerar man ett paket?
+	
+	apt install <paketnamn>
+
+hur avinstallerar man ett paket?
+
+	 apt remove <paketnamn>
+
+hur avinstallerar man verkligen ett paket? (d.v.s hur tar man bort paketet och alla dess filer)
+
+	 apt purge<paketnamn>, det kommer även ta bort konfigurationsfiler
+
+Hur får man de senaste uppdateringarna till sitt system?
+
+	 apt  update, den ser till att att den lokala listan över tillgängliga paket är uppdaterad med den senaste infon från paketkällorna
+
+apt upgrade uppdaterar alla installerade paket
+
+
+1. Hur ser man vilka filer som ett paket tillhandahåller?
+
+	Om paketet är installerat kör man dkpg -l <paketnamn>
+
+2. Hur ser man vilket paket som tillhandahåller en fil?
+	
+	dpkg -S /sökväg/till/filen
+
+
+2. Installera ett paket
+
+1. installera paketet cowsay
+
+	
+	root@debian:~# apt install cowsay
+Reading package lists... Done
+Building dependency tree... Done
+Reading state information... Done
+Suggested packages:
+  filters cowsay-off
+The following NEW packages will be installed:
+  cowsay
+0 upgraded, 1 newly installed, 0 to remove and 101 not upgraded.
+
+
+
+2. Verifiera att det är installerat och testkör cowsay
+	
+	
+
+	root@debian:~# dpkg -l | grep cowsay
+ii  cowsay                      3.03+dfsg2-8                   all          configurable talking cow
+root@debian:~# ^C
+root@debian:~# cowsay "Hello world!"
+-bash: cowsay: command not found
+root@debian:~# cowsay "Hej"
+-bash: cowsay: command not found
+root@debian:~# ^C
+root@debian:~# ^C
+root@debian:~# vim ~/.bashrc
+root@debian:~# export PATH=$PATH:/usr/games
+root@debian:~# cowsay "Hello world!"
+perl: warning: Setting locale failed.
+perl: warning: Please check that your locale settings:
+	LANGUAGE = "en_US:en",
+	LC_ALL = (unset),
+	LC_MESSAGES = "en_GB.UTF-8",
+	LANG = "en_US.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to a fallback locale ("en_US.UTF-8").
+ ______________
+< Hello world! >
+ --------------
+        \   ^__^
+         \  (oo)\_______
+            (__)\       )\/\
+                ||----w |
+                ||     ||
+
+3. Avinstallera cowsay
+
+	root@debian:~# apt purge cowsay
+Reading package lists... Done
+Building dependency tree... Done
+Reading state information... Done
+The following packages will be REMOVED:
+  cowsay*
+0 upgraded, 0 newly installed, 1 to remove and 101 not upgraded.
+After this operation, 94.2 kB disk space will be freed.
+
+
+
+
+
+
+3. Lägg till nya repon
+
+	1. Hur lägger man till ett nytt repo?
+	
+		Man kan lägga till ett repo genom att lägga till en rad i /etc/apt/sources.list eller en fil i /etc/apt/sources.list.d/
+
+efter ändringar använd apt update
+
+
+	2. Hur tar man bort ett repo?
+
+		För att ta bort ett repo så tar man bort eller kommenterar ut raden från filen source.list.
+
+efter ändringar kör apt update
